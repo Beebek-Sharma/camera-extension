@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phone Webcam Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #fff;
+        }
+
+        h1 {
+            color: #667eea;
+        }
+
+        .test-section {
+            background: #2a2a2a;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+
+        img,
+        video {
+            max-width: 100%;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+
+        .success {
+            background: #10b981;
+        }
+
+        .error {
+            background: #ef4444;
+        }
+
+        .info {
+            background: #3b82f6;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>📱 Phone Webcam Connection Test</h1>
+
+    <div class="test-section">
+        <h2>Method 1: Direct MJPEG Stream</h2>
+        <p>This loads the phone camera feed directly in an img tag (MJPEG format)</p>
+        <button onclick="loadDirectStream()">Load Direct Stream</button>
+        <div id="directStatus"></div>
+        <img id="directStream" style="display:none;">
+    </div>
+
+    <div class="test-section">
+        <h2>Method 2: Via WebSocket Server</h2>
+        <p>This connects through the Python server</p>
+        <button onclick="connectWebSocket()">Connect via WebSocket</button>
+        <button onclick="disconnectWebSocket()">Disconnect</button>
+        <div id="wsStatus"></div>
+        <img id="wsStream" style="display:none;">
+    </div>
+
+    <div class="test-section">
+        <h2>Method 3: Video Element</h2>
+        <p>Using HTML5 video element</p>
+        <button onclick="loadVideoStream()">Load Video Stream</button>
+        <div id="videoStatus"></div>
+        <video id="videoStream" autoplay playsinline style="display:none;"></video>
+    </div>
+
+    <script>
+        const phoneIP = '192.168.18.205';
+        const phonePort = '8080';
+        const streamUrl = `http://${phoneIP}:${phonePort}/video`;
+
+        // Method 1: Direct MJPEG
+        function loadDirectStream() {
+            const img = document.getElementById('directStream');
+            const status = document.getElementById('directStatus');
+
+            status.innerHTML = '<div class="status info">Loading stream...</div>';
+
+            img.onload = () => {
+                status.innerHTML = '<div class="status success">✅ Stream loaded successfully!</div>';
+                img.style.display = 'block';
+            };
+
+            img.onerror = () => {
+                status.innerHTML = '<div class="status error">❌ Failed to load stream. Check if IP Webcam is running.</div>';
+            };
+
+            img.src = streamUrl + '?t=' + new Date().getTime();
+        }
+
+        // Method 2: WebSocket
+        let ws = null;
+        function connectWebSocket() {
+            const status = document.getElementById('wsStatus');
+            const img = document.getElementById('wsStream');
+
+            status.innerHTML = '<div class="status info">Connecting to WebSocket server...</div>';
+
+            try {
+                ws = new WebSocket('ws://localhost:8080/ws');
+
+                ws.onopen = () => {
+                    status.innerHTML = '<div class="status success">✅ Connected to server!</div>';
+                    ws.send(JSON.stringify({ type: 'request_stream' }));
+                };
+
+                ws.onmessage = (event) => {
+                    if (typeof event.data === 'string') {
+                        const message = JSON.parse(event.data);
+                        if (message.type === 'stream_url') {
+                            img.src = message.url;
+                            img.style.display = 'block';
+                            status.innerHTML += '<div class="status success">✅ Receiving stream!</div>';
+                        }
+                    }
+                };
+
+                ws.onerror = () => {
+                    status.innerHTML = '<div class="status error">❌ WebSocket connection failed</div>';
+                };
+
+                ws.onclose = () => {
+                    status.innerHTML += '<div class="status info">Connection closed</div>';
+                };
+            } catch (e) {
+                status.innerHTML = '<div class="status error">❌ Error: ' + e.message + '</div>';
+            }
+        }
+
+        function disconnectWebSocket() {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+        }
+
+        // Method 3: Video element
+        function loadVideoStream() {
+            const video = document.getElementById('videoStream');
+            const status = document.getElementById('videoStatus');
+
+            status.innerHTML = '<div class="status info">Loading video stream...</div>';
+
+            video.onloadedmetadata = () => {
+                status.innerHTML = '<div class="status success">✅ Video stream loaded!</div>';
+                video.style.display = 'block';
+            };
+
+            video.onerror = () => {
+                status.innerHTML = '<div class="status error">❌ Failed to load video stream</div>';
+            };
+
+            video.src = streamUrl;
+        }
+    </script>
+</body>
+
+</html>

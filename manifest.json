@@ -1,0 +1,40 @@
+{
+    "manifest_version": 3,
+    "name": "Phone Webcam Viewer",
+    "version": "1.0.0",
+    "description": "Display your phone's webcam feed in the browser via local server",
+    "permissions": [
+        "storage"
+    ],
+    "host_permissions": [
+        "http://localhost:8080/*",
+        "ws://localhost:8080/*",
+        "http://192.168.18.205:8080/*"
+    ],
+    "action": {
+        "default_popup": "popup.html",
+        "default_icon": "icon.png"
+    },
+    "background": {
+        "service_worker": "background.js"
+    },
+    "icons": {
+        "16": "icon.png",
+        "48": "icon.png",
+        "128": "icon.png"
+    },
+    "content_security_policy": {
+        "extension_pages": "script-src 'self'; object-src 'self'; img-src 'self' http://192.168.18.205:8080 blob: data:;"
+    },
+    "web_accessible_resources": [
+        {
+            "resources": [
+                "fullscreen.html",
+                "icon.png"
+            ],
+            "matches": [
+                "<all_urls>"
+            ]
+        }
+    ]
+}
